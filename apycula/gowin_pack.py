@@ -3178,6 +3178,31 @@ class Device:
     def set_bel_idx(self, bel: BelDesc, idx_str: str) -> BelDesc:
         return BelDesc(bel.x, bel.y, idx_str, bel.cell)
 
+    def _dsp_macro_key(self, bel: BelDesc):
+        return (bel.x, bel.y, bel.idx_str[-2:-1])
+
+    def prescan_dsp_regsd(self, bels: list):
+        """ Collect the macros (x, y, mac) in which some element uses the single REGSD register (SOREG / SOA_REG). """
+        used = set()
+        for bel in bels:
+            if bel.cell.typ in ('PADD9', 'PADD18'):
+                p = 'SOREG'
+            elif bel.cell.typ.startswith('MULT'):
+                p = 'SOA_REG'
+            else:
+                continue
+            try:
+                v = int(bel.cell.parms.get(p, '0'), 2)
+            except ValueError:
+                v = 0
+            if v:
+                used.add(self._dsp_macro_key(bel))
+        self._regsd_macros = used
+
+    def irmatch_allowed(self, bel: BelDesc) -> bool:
+        """ Bypass the IRMATCH register only if no element of the macro uses REGSD. """
+        return self._dsp_macro_key(bel) not in getattr(self, '_regsd_macros', set())
+
     def dsp_mod_bel_idx(self, bel: BelDesc) -> BelDesc:
         return self.set_bel_idx(bel, bel.idx_str[-1] + bel.idx_str[-1])
 
@@ -3301,9 +3326,10 @@ class Device:
                     attr_vals.append(AttrVal('RSTGENHMUX_REGSD', 'SYNC'))
                 else:
                     attr_vals.append(AttrVal('RSTGENLMUX_REGSD', 'SYNC'))
-        elif pair_idx:
+        elif pair_idx and self.irmatch_allowed(bel):
             # the macro's shift-out register belongs to units 2/3: the vendor
-            # sets its bypass only there (getPaddRegContAttr @0x1fadb46, IDE 1.9.10.03)
+            # sets its bypass only there (getPaddRegContAttr @0x1fadb46, IDE 1.9.10.03);
+            # and never while another element of the macro uses REGSD
             if is_even:
                 attr_vals.append(AttrVal('IRBY_IRMATCHH_9', "ENABLE"))
                 attr_vals.append(AttrVal('IRNS_IRMATCHH_9', "ENABLE"))
@@ -7440,7 +7466,10 @@ class Pack:
 
     def place(self):
         """ Set fuses for Bels """
-        for bel in self.device.mod_bels(self.pnr.get_bels()):
+        bels = list(self.device.mod_bels(self.pnr.get_bels()))
+        if hasattr(self.device, 'prescan_dsp_regsd'):
+            self.device.prescan_dsp_regsd(bels)
+        for bel in bels:
             self.fuses += getattr(self.device, f'get_{bel.cell.typ}_fuses')(bel)
 
     def set_const_fuses(self):
