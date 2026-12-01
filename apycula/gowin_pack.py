@@ -3718,6 +3718,9 @@ class Device:
         cell_attrs = bel.cell.attrs
 
         ce_val, clk_val, reset_val = self.get_dsp_ce_clk_reset(bel.cell)
+        # ALUSEL registers: with ALUSEL_RSTIN0 (set by nextpnr) RESET is routed to RSTIN1 and the
+        # ALUSEL registers stay on the unused RSTIN0, i.e. RESET does not clear them (as in the vendor tool)
+        alusel_rst = 'UNKNOWN' if int(bel.cell.attrs.get('ALUSEL_RSTIN0', '0'), 2) else reset_val
 
         # The mode determines which multiplier is used, and this in turn selects
         # the registers and pins used. We rely on nextpnr so that MULTALU18X18_MODE
@@ -3946,7 +3949,7 @@ class Device:
         else:
             attr_vals.append(AttrVal('CEMUX_ALUSEL1', ce_val))
             attr_vals.append(AttrVal('CLKMUX_ALUSEL1', clk_val))
-            attr_vals.append(AttrVal('RSTMUX_ALUSEL1', reset_val))
+            attr_vals.append(AttrVal('RSTMUX_ALUSEL1', alusel_rst))
 
             if sync_mult_reset:
                 attr_vals.append(AttrVal('RSTGENMUX_ALUSEL1', 'SYNC'))
@@ -3958,7 +3961,7 @@ class Device:
         else:
             attr_vals.append(AttrVal('CEMUX_ALUSEL2', ce_val))
             attr_vals.append(AttrVal('CLKMUX_ALUSEL2', clk_val))
-            attr_vals.append(AttrVal('RSTMUX_ALUSEL2', reset_val))
+            attr_vals.append(AttrVal('RSTMUX_ALUSEL2', alusel_rst))
 
             if sync_mult_reset:
                 attr_vals.append(AttrVal('RSTGENMUX_ALUSEL2', 'SYNC'))
@@ -4201,6 +4204,9 @@ class Device:
         cell_attrs = bel.cell.attrs
 
         ce_val, clk_val, reset_val = self.get_dsp_ce_clk_reset(bel.cell)
+        # ALUSEL registers: with ALUSEL_RSTIN0 (set by nextpnr) RESET is routed to RSTIN1 and the
+        # ALUSEL registers stay on the unused RSTIN0, i.e. RESET does not clear them (as in the vendor tool)
+        alusel_rst = 'UNKNOWN' if int(bel.cell.attrs.get('ALUSEL_RSTIN0', '0'), 2) else reset_val
 
         mode = int(cell_parms.get('MULTADDALU18X18_MODE', "0"), 2)
         accload = cell_attrs.get('NET_ACCLOAD', '')
@@ -4379,7 +4385,7 @@ class Device:
         else:
             attr_vals.append(AttrVal('CEMUX_ALUSEL1', ce_val))
             attr_vals.append(AttrVal('CLKMUX_ALUSEL1', clk_val))
-            attr_vals.append(AttrVal('RSTMUX_ALUSEL1', reset_val))
+            attr_vals.append(AttrVal('RSTMUX_ALUSEL1', alusel_rst))
 
             if sync_mult_reset:
                 attr_vals.append(AttrVal('RSTGENMUX_ALUSEL1', 'SYNC'))
@@ -4391,7 +4397,7 @@ class Device:
         else:
             attr_vals.append(AttrVal('CEMUX_ALUSEL2', ce_val))
             attr_vals.append(AttrVal('CLKMUX_ALUSEL2', clk_val))
-            attr_vals.append(AttrVal('RSTMUX_ALUSEL2', reset_val))
+            attr_vals.append(AttrVal('RSTMUX_ALUSEL2', alusel_rst))
 
             if sync_mult_reset:
                 attr_vals.append(AttrVal('RSTGENMUX_ALUSEL2', 'SYNC'))
