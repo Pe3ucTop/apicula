@@ -3346,6 +3346,12 @@ class Device:
         # mult: * C=1
         attr_vals.append(AttrVal(f'AIRMUX0_{pair_idx}', "ENABLE"))
         attr_vals.append(AttrVal(f'BIRMUX0_{pair_idx * 2}', "ENABLE"))
+        if 'PADD_TO_MULT' in cell_attrs:
+            # PADD18 -> MULTADDALU18X18 inside one macro (packed by nextpnr): the multiplier A input is the
+            # pre-adder output (AIRMUX0) and its B operand is the C bus (BIRMUX0); everything else of the
+            # multiplier (bypass/registers/ALU) is configured by the MULTADDALU18X18 itself, so the
+            # "multiply by C=1" emulation fuses below must not be set.
+            return attr_vals
         if is_even:
             attr_vals.append(AttrVal(f'IRBY_IREG{pair_idx}AH_{pair_idx * 4 + 1}', "ENABLE"))
             attr_vals.append(AttrVal(f'IRNS_IREG{pair_idx}AH_{pair_idx * 4 + 1}', "ENABLE"))
