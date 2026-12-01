@@ -3888,11 +3888,12 @@ class Device:
                 attr_vals.append(AttrVal('CPRNS_4', "ENABLE"))
                 attr_vals.append(AttrVal('CPRBY_4', "ENABLE"))
             else:
-                attr_vals.append(AttrVal('CLK_BSIGN12', clk_val))
-                attr_vals.append(AttrVal('RST_BSIGN12', reset_val))
+                attr_vals.append(AttrVal('CEMUX_BSIGN12', ce_val))
+                attr_vals.append(AttrVal('CLKMUX_BSIGN12', clk_val))
+                attr_vals.append(AttrVal('RSTMUX_BSIGN12', reset_val))
 
                 if sync_mult_reset:
-                    attr_vals.append(AttrVal(f'RSTGENMUX_BSIGN12', 'SYNC'))
+                    attr_vals.append(AttrVal('RSTGENMUX_BSIGN12', 'SYNC'))
 
         val = int(cell_parms.get('PIPE_REG', '0'), 2)
         if val == 0:
