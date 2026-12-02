@@ -3241,7 +3241,9 @@ class Device:
         if pair_idx == 1:
             attr_vals.append(AttrVal('MATCH', "ENABLE"))
             attr_vals.append(AttrVal('MATCH_SHFEN', "ENABLE"))
-        if pair_idx == 0 and 'LAST_IN_CHAIN' in cell_attrs:
+        # PRAD_FBB1 is set exactly when the PADD in slot 0 takes its B operand from SBI
+        # (BSEL_MODE = 1, i.e. PRAD_MUXB_1); measured on Gowin IDE built designs.
+        if pair_idx == 0 and 'PADD_TO_MULT' not in cell_attrs and int(cell_parms.get('BSEL_MODE', '1'), 2):
             attr_vals.append(AttrVal('PRAD_FBB1', "ENABLE"))
 
         attr_vals.append(AttrVal(f'PRAD_MUXA0EN_{pair_idx}', "ENABLE"))
