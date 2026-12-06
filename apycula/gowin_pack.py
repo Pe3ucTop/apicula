@@ -3179,7 +3179,10 @@ class Device:
         return BelDesc(bel.x, bel.y, idx_str, bel.cell)
 
     def _dsp_macro_key(self, bel: BelDesc):
-        return (bel.x, bel.y, bel.idx_str[-2:-1])
+        # macro digit of the bel index: 'MULTADDALU18X18<m>' / 'ALU54D<m>' ... have one digit (the macro),
+        # 'PADD18<m><i>' / 'MULT18X18<m><i>' and the doubled mod-bel indices have the macro in idx_str[-2]
+        idx = bel.idx_str
+        return (bel.x, bel.y, idx[0] if len(idx) == 1 else idx[-2:-1])
 
     def prescan_dsp_regsd(self, bels: list):
         """ Collect the macros (x, y, mac) in which some element uses the single REGSD register (SOREG / SOA_REG). """
@@ -3541,9 +3544,10 @@ class Device:
                     attr_vals.append(AttrVal('RSTGENHMUX_REGSD', 'SYNC'))
                 else:
                     attr_vals.append(AttrVal('RSTGENLMUX_REGSD', 'SYNC'))
-        elif pair_idx:
+        elif pair_idx and self.irmatch_allowed(bel):
             # the macro's shift-out register belongs to units 2/3: the vendor
             # sets its bypass only there (getMult9RegContAttr @0x1fb02c1, IDE 1.9.10.03)
+            # not if a PADD of the same macro uses REGSD (SOREG=1): same rule as for the PADD itself
             if is_even:
                 attr_vals.append(AttrVal('IRBY_IRMATCHH_9', "ENABLE"))
                 attr_vals.append(AttrVal('IRNS_IRMATCHH_9', "ENABLE"))
@@ -4419,10 +4423,12 @@ class Device:
 
         val = int(cell_parms.get(f'SOA_REG', '0'), 2)
         if val == 0:
-            attr_vals.append(AttrVal('IRBY_IRMATCHH_9', "ENABLE"))
-            attr_vals.append(AttrVal('IRNS_IRMATCHH_9', "ENABLE"))
-            attr_vals.append(AttrVal('IRBY_IRMATCHL_8', "ENABLE"))
-            attr_vals.append(AttrVal('IRNS_IRMATCHL_8', "ENABLE"))
+            # a PADD18 packed into this macro may use REGSD (SOREG=1, shift chain): then no IRMATCH bypass
+            if self.irmatch_allowed(bel):
+                attr_vals.append(AttrVal('IRBY_IRMATCHH_9', "ENABLE"))
+                attr_vals.append(AttrVal('IRNS_IRMATCHH_9', "ENABLE"))
+                attr_vals.append(AttrVal('IRBY_IRMATCHL_8', "ENABLE"))
+                attr_vals.append(AttrVal('IRNS_IRMATCHL_8', "ENABLE"))
         else:
             attr_vals.append(AttrVal('CEHMUX_REGSD', ce_val))
             attr_vals.append(AttrVal('CLKHMUX_REGSD', clk_val))
@@ -4545,10 +4551,11 @@ class Device:
 
         dsp_indices = self.decode_dsp_indices(mod_bel)
         attr_vals.append(AttrVal('OR2CASCADE_EN', "ENABLE"))
-        attr_vals.append(AttrVal('IRNS_IRMATCHH_9', "ENABLE"))
-        attr_vals.append(AttrVal('IRNS_IRMATCHL_8', "ENABLE"))
-        attr_vals.append(AttrVal('IRBY_IRMATCHH_9', "ENABLE"))
-        attr_vals.append(AttrVal('IRBY_IRMATCHL_8', "ENABLE"))
+        if self.irmatch_allowed(mod_bel):
+            attr_vals.append(AttrVal('IRNS_IRMATCHH_9', "ENABLE"))
+            attr_vals.append(AttrVal('IRNS_IRMATCHL_8', "ENABLE"))
+            attr_vals.append(AttrVal('IRBY_IRMATCHH_9', "ENABLE"))
+            attr_vals.append(AttrVal('IRBY_IRMATCHL_8', "ENABLE"))
         attr_vals.append(AttrVal('MATCH_SHFEN', "ENABLE"))
 
         for attrval in self.set_multalu36x18_attrvals(mod_bel, dsp_indices):
@@ -4577,10 +4584,11 @@ class Device:
         dsp_indices = self.decode_dsp_indices(mod_bel)
         attr_vals.append(AttrVal('CSGIN_EXT', "ENABLE"))
         attr_vals.append(AttrVal('CSIGN_PRE', "ENABLE"))
-        attr_vals.append(AttrVal('IRNS_IRMATCHH_9', "ENABLE"))
-        attr_vals.append(AttrVal('IRNS_IRMATCHL_8', "ENABLE"))
-        attr_vals.append(AttrVal('IRBY_IRMATCHH_9', "ENABLE"))
-        attr_vals.append(AttrVal('IRBY_IRMATCHL_8', "ENABLE"))
+        if self.irmatch_allowed(mod_bel):
+            attr_vals.append(AttrVal('IRNS_IRMATCHH_9', "ENABLE"))
+            attr_vals.append(AttrVal('IRNS_IRMATCHL_8', "ENABLE"))
+            attr_vals.append(AttrVal('IRBY_IRMATCHH_9', "ENABLE"))
+            attr_vals.append(AttrVal('IRBY_IRMATCHL_8', "ENABLE"))
         attr_vals.append(AttrVal('MATCH_SHFEN', "ENABLE"))
         attr_vals.append(AttrVal('OPCD_4', "1"))
 
