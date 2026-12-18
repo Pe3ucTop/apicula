@@ -3912,20 +3912,23 @@ class Device:
                 attr_vals.append(AttrVal(f'PPREG{mode_01}_NS{h}_{2 * mode_01 + i}', "ENABLE"))
                 attr_vals.append(AttrVal(f'PPREG{mode_01}_BYP{h}_{2 * mode_01 + i}', "ENABLE"))
         else:
+            # The pipe register belongs to the multiplier that multiplies, the same one as the input registers:
+            # modes 0/1 -> set 1 (REGP1/ASIGN12/BSIGN12), mode 2 -> set 0 (Gowin IDE fuses, hardware-checked).
+            pidx = mode_01
             for i in "AB":
-                attr_vals.append(AttrVal(f'CEMUX_{i}SIGN{1 - mode_01}2', ce_val))
-                attr_vals.append(AttrVal(f'CLKMUX_{i}SIGN{1 - mode_01}2', clk_val))
-                attr_vals.append(AttrVal(f'RSTMUX_{i}SIGN{1 - mode_01}2', reset_val))
+                attr_vals.append(AttrVal(f'CEMUX_{i}SIGN{pidx}2', ce_val))
+                attr_vals.append(AttrVal(f'CLKMUX_{i}SIGN{pidx}2', clk_val))
+                attr_vals.append(AttrVal(f'RSTMUX_{i}SIGN{pidx}2', reset_val))
             for i in "LH":
-                attr_vals.append(AttrVal(f'CE{i}MUX_REGP{1 - mode_01}', ce_val))
-                attr_vals.append(AttrVal(f'CLK{i}MUX_REGP{1 - mode_01}', clk_val))
-                attr_vals.append(AttrVal(f'RST{i}MUX_REGP{1 - mode_01}', reset_val))
+                attr_vals.append(AttrVal(f'CE{i}MUX_REGP{pidx}', ce_val))
+                attr_vals.append(AttrVal(f'CLK{i}MUX_REGP{pidx}', clk_val))
+                attr_vals.append(AttrVal(f'RST{i}MUX_REGP{pidx}', reset_val))
 
             if sync_mult_reset:
-                attr_vals.append(AttrVal(f'RSTGENMUX_ASIGN{1 - mode_01}2', 'SYNC'))
-                attr_vals.append(AttrVal(f'RSTGENMUX_BSIGN{1 - mode_01}2', 'SYNC'))
-                attr_vals.append(AttrVal(f'RSTGENLMUX_REGP{1 - mode_01}', 'SYNC'))
-                attr_vals.append(AttrVal(f'RSTGENHMUX_REGP{1 - mode_01}', 'SYNC'))
+                attr_vals.append(AttrVal(f'RSTGENMUX_ASIGN{pidx}2', 'SYNC'))
+                attr_vals.append(AttrVal(f'RSTGENMUX_BSIGN{pidx}2', 'SYNC'))
+                attr_vals.append(AttrVal(f'RSTGENLMUX_REGP{pidx}', 'SYNC'))
+                attr_vals.append(AttrVal(f'RSTGENHMUX_REGP{pidx}', 'SYNC'))
 
         val = int(cell_parms.get('OUT_REG', '0'), 2)
         if val == 0:
