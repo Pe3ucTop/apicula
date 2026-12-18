@@ -3831,27 +3831,28 @@ class Device:
                 for h in "LH":
                     attr_vals.append(AttrVal(f'RSTGEN{h}MUX_REGC0', 'SYNC'))
 
-        val = int(cell_parms.get('DREG', '0'), 2)
-        if val == 0:
-            attr_vals.append(AttrVal('CIR_BYPH_1', "1"))
-            ii = 4
-            for i, h in self._ABLH:
-                attr_vals.append(AttrVal(f'IRBY_IREG1{i}{h}_{ii}', "ENABLE"))
-                attr_vals.append(AttrVal(f'IRNS_IREG1{i}{h}_{ii}', "ENABLE"))
-                ii += 1
-        else:
-            attr_vals.append(AttrVal('CEHMUX_CREG', ce_val))
-            attr_vals.append(AttrVal('CLKHMUX_CREG', clk_val))
-            attr_vals.append(AttrVal('RSTHMUX_CREG', reset_val))
-            for i, h in self._ABLH:
-                attr_vals.append(AttrVal(f'CE{h}MUX_REGM{i}1', ce_val))
-                attr_vals.append(AttrVal(f'CLK{h}MUX_REGM{i}1', clk_val))
-                attr_vals.append(AttrVal(f'RST{h}MUX_REGM{i}1', reset_val))
-
-            if sync_mult_reset:
-                attr_vals.append(AttrVal('RSTGENHMUX_REGC0', 'SYNC'))
+        if not mode_01:   # D (mode 2 only) uses the IREG1 A/B registers and the C high half; in modes 0/1 they are A/B
+            val = int(cell_parms.get('DREG', '0'), 2)
+            if val == 0:
+                attr_vals.append(AttrVal('CIR_BYPH_1', "1"))
+                ii = 4
                 for i, h in self._ABLH:
-                    attr_vals.append(AttrVal(f'RSTGEN{h}MUX_REGM{i}1', 'SYNC'))
+                    attr_vals.append(AttrVal(f'IRBY_IREG1{i}{h}_{ii}', "ENABLE"))
+                    attr_vals.append(AttrVal(f'IRNS_IREG1{i}{h}_{ii}', "ENABLE"))
+                    ii += 1
+            else:
+                attr_vals.append(AttrVal('CEHMUX_CREG', ce_val))
+                attr_vals.append(AttrVal('CLKHMUX_CREG', clk_val))
+                attr_vals.append(AttrVal('RSTHMUX_CREG', reset_val))
+                for i, h in self._ABLH:
+                    attr_vals.append(AttrVal(f'CE{h}MUX_REGM{i}1', ce_val))
+                    attr_vals.append(AttrVal(f'CLK{h}MUX_REGM{i}1', clk_val))
+                    attr_vals.append(AttrVal(f'RST{h}MUX_REGM{i}1', reset_val))
+
+                if sync_mult_reset:
+                    attr_vals.append(AttrVal('RSTGENHMUX_REGC0', 'SYNC'))
+                    for i, h in self._ABLH:
+                        attr_vals.append(AttrVal(f'RSTGEN{h}MUX_REGM{i}1', 'SYNC'))
 
         val = int(cell_parms.get('ASIGN_REG', '0'), 2)
         if val == 0:
